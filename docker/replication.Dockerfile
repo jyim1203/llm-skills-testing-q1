@@ -4,7 +4,8 @@
 #
 # The benchmark environments are already Docker images: every task pulls
 # ghcr.io/scaleapi/swe-bench_pro-v2:<task_id> at a digest recorded in
-# docs/mechanism-study/TASKS.md. What this image pins is the *host-side*
+# docs/mechanism-study/TASKS_20.md and data/mechanism-20-final/tasks.json.
+# What this image pins is the *host-side*
 # toolchain that REPLICATION.md asks you to install by hand: CPython 3.12,
 # Harbor 0.25.0, the `openai` client Harbor needs to import the custom agent,
 # and a `datasets` environment for the F2P/P2P index.
@@ -57,7 +58,7 @@ RUN pip install --no-cache-dir "scipy>=1.11" \
  && python3 -c "import scipy; print('scipy', scipy.__version__)"
 
 # Isolated environment for building the HuggingFace dataset index
-# (REPLICATION.md §10); the run itself does not need it.
+# (docs/mechanism-study/REPLICATION.md §10); the run itself does not need it.
 RUN uv venv /opt/data-venv \
  && uv pip install --python /opt/data-venv/bin/python "datasets>=2" \
  && /opt/data-venv/bin/python -c "import datasets; print('datasets', datasets.__version__)"
