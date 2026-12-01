@@ -54,12 +54,14 @@ def test_runner_enforces_image_lock(tmp_path, fake_task, monkeypatch):
     """A moved digest must abort the run; a matching one must pass."""
     import pytest
 
-    from skills_experiment import locks
+    from skills_experiment import locks, paths
     from skills_experiment.config import load_experiment
     from skills_experiment.runner import ExperimentRunner
     from skills_experiment.sandbox import docker as docker_mod
 
-    config = load_experiment("pilot")
+    config = load_experiment(
+        "pilot", directory=paths.REPO_ROOT / "archive" / "configs" / "experiments"
+    )
     config.sandbox.kind = "docker"
     runner = ExperimentRunner(config, base_dir=tmp_path / "runs")
     tasks = [{"task": fake_task, "topic": "", "why": ""}]
@@ -129,12 +131,14 @@ def test_image_digest_gives_up_after_retries(monkeypatch):
 
 def test_runner_lock_allows_partial_run(tmp_path, fake_task, monkeypatch):
     """A `--limit` subset must not be flagged for lock entries it won't use."""
-    from skills_experiment import locks
+    from skills_experiment import locks, paths
     from skills_experiment.config import load_experiment
     from skills_experiment.runner import ExperimentRunner
     from skills_experiment.sandbox import docker as docker_mod
 
-    config = load_experiment("pilot")
+    config = load_experiment(
+        "pilot", directory=paths.REPO_ROOT / "archive" / "configs" / "experiments"
+    )
     config.sandbox.kind = "docker"
     runner = ExperimentRunner(config, base_dir=tmp_path / "runs")
 

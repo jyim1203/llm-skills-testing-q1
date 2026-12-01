@@ -6,12 +6,15 @@ import csv
 import json
 from collections import Counter
 
+from skills_experiment import paths
 from skills_experiment.config import load_experiment
 from skills_experiment.runner import ExperimentRunner
 
 
 def _runner(tmp_path, fake_task, *, repeats: int, workers: int, seed: int = 20261015):
-    config = load_experiment("pilot")
+    config = load_experiment(
+        "pilot", directory=paths.REPO_ROOT / "archive" / "configs" / "experiments"
+    )
     config.repeats = repeats
     config.workers = workers
     config.seed = seed

@@ -8,9 +8,13 @@ from collections import Counter
 from skills_experiment import paths
 
 
+ARCHIVE_DATA = paths.REPO_ROOT / "archive" / "data"
+ARCHIVE_EXPERIMENTS = paths.REPO_ROOT / "archive" / "configs" / "experiments"
+
+
 def _selection() -> dict:
     return json.loads(
-        (paths.DATA_DIR / "task_selection_verified.json").read_text(encoding="utf-8")
+        (ARCHIVE_DATA / "task_selection_verified.json").read_text(encoding="utf-8")
     )
 
 
@@ -31,7 +35,7 @@ def test_verified_selection_is_balanced_and_one_per_repo():
 def test_verified_selection_does_not_reuse_lite_ids():
     verified = {t["instance_id"] for t in _selection()["tasks"]}
     lite = json.loads(
-        (paths.DATA_DIR / "task_selection_local.json").read_text(encoding="utf-8")
+        (ARCHIVE_DATA / "task_selection_local.json").read_text(encoding="utf-8")
     )
     assert verified.isdisjoint({t["instance_id"] for t in lite["tasks"]})
 
@@ -39,8 +43,8 @@ def test_verified_selection_does_not_reuse_lite_ids():
 def test_verified_configs_are_pinned_and_use_two_workers():
     from skills_experiment.config import load_experiment
 
-    pilot = load_experiment("verified-pilot")
-    main = load_experiment("verified-main")
+    pilot = load_experiment("verified-pilot", directory=ARCHIVE_EXPERIMENTS)
+    main = load_experiment("verified-main", directory=ARCHIVE_EXPERIMENTS)
     assert pilot.dataset.name == "SWE-bench/SWE-bench_Verified"
     assert main.dataset.name == "SWE-bench/SWE-bench_Verified"
     assert pilot.repeats == 1

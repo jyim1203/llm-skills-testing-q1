@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import csv
 
+from skills_experiment import paths
 from skills_experiment.config import load_experiment
 from skills_experiment.runner import ExperimentRunner
 
 
 def _dry_run_runner(tmp_path, fake_task):
-    config = load_experiment("pilot")
+    config = load_experiment(
+        "pilot", directory=paths.REPO_ROOT / "archive" / "configs" / "experiments"
+    )
     runner = ExperimentRunner(config, dry_run=True, base_dir=tmp_path / "runs")
     # Avoid touching the network / dataset cache.
     runner._load_tasks = lambda: [{"task": fake_task, "topic": "test", "why": "test"}]

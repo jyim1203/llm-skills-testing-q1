@@ -54,10 +54,12 @@ def test_local_selection_adds_pytest_task():
 
 
 def test_local_main_configs_use_six_task_selection():
+    from skills_experiment import paths
     from skills_experiment.config import load_experiment
 
-    full = load_experiment("main-local")
-    pilot = load_experiment("main-local-pilot")
+    exp_dir = paths.REPO_ROOT / "archive" / "configs" / "experiments"
+    full = load_experiment("main-local", directory=exp_dir)
+    pilot = load_experiment("main-local-pilot", directory=exp_dir)
     assert full.dataset.selection_file == "data/task_selection_local.json"
     assert full.repeats == 5
     assert full.budgets.max_tokens == 2500000
@@ -67,10 +69,13 @@ def test_local_main_configs_use_six_task_selection():
 
 
 def test_resume_skips_completed_attempts(tmp_path, fake_task):
+    from skills_experiment import paths
     from skills_experiment.config import load_experiment
     from skills_experiment.runner import ExperimentRunner
 
-    config = load_experiment("pilot")
+    config = load_experiment(
+        "pilot", directory=paths.REPO_ROOT / "archive" / "configs" / "experiments"
+    )
     config.repeats = 1
     runner = ExperimentRunner(config, dry_run=True, base_dir=tmp_path / "runs")
     runner._load_tasks = lambda: [{"task": fake_task, "topic": "t", "why": ""}]
@@ -84,10 +89,13 @@ def test_resume_skips_completed_attempts(tmp_path, fake_task):
 
 
 def test_run_log_carries_provenance(tmp_path, fake_task):
+    from skills_experiment import paths
     from skills_experiment.config import load_experiment
     from skills_experiment.runner import ExperimentRunner
 
-    config = load_experiment("pilot")
+    config = load_experiment(
+        "pilot", directory=paths.REPO_ROOT / "archive" / "configs" / "experiments"
+    )
     runner = ExperimentRunner(config, dry_run=True, base_dir=tmp_path / "runs")
     runner._load_tasks = lambda: [{"task": fake_task, "topic": "t", "why": ""}]
     runner.run()

@@ -15,7 +15,7 @@ Status: **v2 smoke passed; 20-task set frozen; combined 120/120 attempts complet
 - `ANALYSIS.md` — paired task-level analysis and plots
 - `PILOT_BASELINE.md` — condition-A adherence from the existing pilot logs
 - `SMOKE.md` — v2 A/B/C smoke validation
-- `CONTENT_AUDIT.md` — optional V3 audit (not used in this run)
+- `../../archive/docs/CONTENT_AUDIT.md` — optional V3 audit (deferred, unused)
 - `TASKS.md` — frozen 10-task mechanism set, checksums, image digests
 - `TASKS_20.md` — frozen 20-task set, checksums, image digests
 - `TASK_SELECTION.md` — selection criteria and 20-task extension plan
