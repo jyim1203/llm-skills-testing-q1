@@ -4,7 +4,7 @@ This is the single-command runbook for reproducing the **20-task × 3-condition 
 
 - **Offline verification (~1 s, no Docker/API key):**
   ```bash
-  python scripts/verify_replication.py
+  python3 scripts/verify_replication.py
   ```
 - **Live 120-attempt re-run (~6 hours, 2 concurrent workers):** uses the pinned runner image (`ghcr.io/jyim1203/llm-skills-testing-q1/replication:0.25.0`) and [scripts/replicate_120.py](scripts/replicate_120.py) so you do not need to install Harbor, Python packages, or dataset tools on your host.
 
@@ -95,6 +95,7 @@ What this single command handles automatically:
 ## Safe Resume, Monitoring, and Resetting
 
 - **Safe resume:** If the run is interrupted (`Ctrl+C`, reboot, Docker hiccup, or `--limit`), re-run the **exact same command** with the same `--run-id` (and `--seed`). The runner ignores any truncated trailing line in `run_status.jsonl`, preserves completed `rc=0` trials, recovers trials that finished on disk before status flush, removes partial job folders before retrying failed/interrupted trials, and runs only what remains.
+- **Note on the invariant verification:** the automatic final verification runs only once all 120/120 attempts are complete (or via 3b with `--limit 1`). A partial run does not yet match the frozen plan's completion invariants, so verification is expected to fail loudly mid-run — that is by design, not a bug.
 - **Monitor progress from another terminal:**
   ```bash
   wc -l data/repro/mechanism-20-repro-01/run_status.jsonl
@@ -119,6 +120,11 @@ Every replication run is isolated under its `--run-id` (gitignored) so the commi
 Re-run analysis and verification on completed jobs without touching Harbor:
 ```bash
 PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --run-id mechanism-20-repro-01 --skip-run
+```
+
+Verify a completed run standalone with the offline verifier (defaults read `data/repro/` and `results/repro/`; expected output: a `PASSED n/n checks` summary):
+```bash
+python3 scripts/verify_replication.py --run mechanism-20-repro-01
 ```
 
 ---

@@ -10,7 +10,7 @@ An empirical study of a single controlled question:
 | **B — direct prompt** | Base prompt + full `v2` workflow inline | Inline | No |
 | **C — skill** | Base prompt + skill metadata + require-load rule | Identical `v2` body in `SKILL.md` | Yes |
 
-Both **B** and **C** share the exact same canonical workflow body ([`workflow_instructions_v2.md`](src/skills_experiment/assets/prompts/workflow_instructions_v2.md), SHA-256 `586b13769c48f7fea32d0723a4948f58f016c14094063e3bf4606376f5dc78ab`), evaluated on 20 frozen tasks from **SWE-bench Pro V2** (`deepseek-flash` via Harbor `0.25.0`, 2 repeats per task-condition = **120 attempts**).
+Both **B** and **C** share the exact same canonical workflow body ([`workflow_instructions_v2.md`](src/skills_experiment/assets/prompts/workflow_instructions_v2.md), body SHA-256 `586b13769c48f7fea32d0723a4948f58f016c14094063e3bf4606376f5dc78ab` — hash of the UTF-8 content with surrounding whitespace stripped, as the harness/verifier compute it), evaluated on 20 frozen tasks from **SWE-bench Pro V2** (`deepseek-flash` via Harbor `0.25.0`, 2 repeats per task-condition = **120 attempts**).
 
 ---
 
@@ -19,7 +19,7 @@ Both **B** and **C** share the exact same canonical workflow body ([`workflow_in
 - **Full 120-attempt live re-run (recommended):** see [**`REPLICATION.md`**](REPLICATION.md) for the single-command Docker setup (`scripts/run_120_docker.sh` / `scripts/replicate_120.py`) with preflight checks, image pre-pulling, safe resume, extraction, and paired statistics.
 - **Offline artifact verification (~1 s, no Docker or API key):**
   ```bash
-  python scripts/verify_replication.py
+  python3 scripts/verify_replication.py
   ```
 - **Runner image:** `ghcr.io/jyim1203/llm-skills-testing-q1/replication:0.25.0` ([`docs/mechanism-study/CONTAINER.md`](docs/mechanism-study/CONTAINER.md)).
 
@@ -34,6 +34,7 @@ Both **B** and **C** share the exact same canonical workflow body ([`workflow_in
 | 10-task interleaved pilot (60 attempts) | First interleaved A/B/C batch | [`results/mechanism-pilot-01/RESULTS.md`](results/mechanism-pilot-01/RESULTS.md) |
 | Frozen 20-task set | Task IDs, strata, checksums, image digests | [`docs/mechanism-study/TASKS_20.md`](docs/mechanism-study/TASKS_20.md) |
 | Study protocol & data schema | Endpoints, instrumentation, analysis rules | [`docs/mechanism-study/PROTOCOL.md`](docs/mechanism-study/PROTOCOL.md) |
+| Study index | Reproduction levels, pinning map & directory guide | [`docs/mechanism-study/README.md`](docs/mechanism-study/README.md) |
 
 Headline 20-task summary (`deepseek-flash`, 40 attempts per condition, task-level means; see [`results/mechanism-20-combined/RESULTS.md`](results/mechanism-20-combined/RESULTS.md) for caveats including non-interleaved new-task A screens):
 
@@ -70,6 +71,8 @@ archive/                        Prior SWE-bench Lite/Verified pilots & legacy sc
 ## Running Tests
 
 ```bash
-python -m pytest -q
-python scripts/verify_replication.py
+uv run --extra dev python3 -m pytest -q   # base install has no pytest; --extra dev pulls it in
+python3 scripts/verify_replication.py     # committed-artifact check, ~1 s, no Docker or API key
 ```
+
+Equivalent without `uv`: `pip install -e ".[dev]"` first, then `python3 -m pytest -q`.
