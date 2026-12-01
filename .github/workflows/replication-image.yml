@@ -11,7 +11,7 @@ name: replication-image
 on:
   workflow_dispatch:
   push:
-    branches: [mechanism-study, main]
+    branches: [mechanism-study, main, main-dsmlp]
     paths:
       - "docker/**"
       - ".github/workflows/replication-image.yml"
