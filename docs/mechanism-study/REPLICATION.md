@@ -1,12 +1,23 @@
-# Reproducing Mechanism Pilot 01
+# Reproducing the Mechanism Study
 
-This is the end-to-end runbook for the 60-attempt A/B/C mechanism study on
-SWE-bench Pro V2. It reproduces the **protocol and artifacts**, not necessarily
-the exact trajectories: DeepSeek exposes no sampling seed, so a new run is a new
+This runbook covers both:
+
+1. **Unified 20-task / 120-attempt replication (`§0`, recommended):** one
+   command (`scripts/replicate_120.py` or `scripts/run_120_docker.sh`) that
+   runs all 20 frozen tasks (`TASKS_20.md`) × 3 conditions (A/B/C) × 2 repeats in
+   a single shuffled, interleaved order under an isolated `--run-id`, with safe
+   resume and automatic extraction/analysis/verification.
+2. **Original 60-attempt `mechanism-pilot-01` runbook (`§1–15`):** the exact
+   step-by-step setup used for the first 10-task batch.
+
+Both reproduce the **protocol and artifacts**, not necessarily the exact
+trajectories: DeepSeek exposes no sampling seed, so a new run is a new
 stochastic draw from the same setup.
 
-For the frozen design see `PROTOCOL.md`; for the task list see `TASKS.md`; for
-the completed reference run see `../../results/mechanism-pilot-01/RESULTS.md`.
+For the frozen design see `PROTOCOL.md`; for the 10-task / 20-task lists see
+`TASKS.md` and `TASKS_20.md`; for the completed reference runs see
+`../../results/mechanism-pilot-01/RESULTS.md` and
+`../../results/mechanism-20-combined/RESULTS.md`.
 
 Before doing any of this, run the offline check — it takes a second and catches
 a stale checkout:
@@ -19,7 +30,72 @@ If you would rather not install Harbor by hand, `CONTAINER.md` describes a
 pinned runner image that does the same work with one `docker run`; everything
 below stays the authoritative procedure either way.
 
-## 1. What was run
+## 0. Unified 120-attempt replication (recommended)
+
+The historical `mechanism-20-combined` study (120 attempts) was originally
+assembled across five separate runs (`mechanism-pilot-01`, three A-only
+screens, and `mechanism-20bc-pilot-01`). For fresh replications, use the unified
+interleaved 120-attempt runner instead: it takes the frozen 20-task set in
+`data/mechanism-20-final/tasks.json`, generates one shuffled 120-attempt plan
+(`seed=20261130`), and isolates all outputs under a new `--run-id` so the
+committed `mechanism-pilot-01` and `mechanism-20-combined` artifacts are never
+modified.
+
+Prerequisites are the same as `§2–6` (`SWE-bench_Pro-os` at commit
+`66f92766bba642462d4bbe5479e83f91f9211862`, Docker Desktop/Engine, and
+`DEEPSEEK_API_KEY` in `.env`, plus ~60 GB free for the 20 task images and jobs).
+
+### Container path (no local Harbor/Python install needed)
+
+```bash
+export PRO_DIR="$HOME/src/SWE-bench_Pro-os"
+cp .env.example .env                              # set DEEPSEEK_API_KEY
+
+# 1. Dry-run: check preflight invariants and print the 120 Harbor commands
+PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --dry-run
+
+# 2. Smoke check: run 1 trial end-to-end before committing ~6 hours
+PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --run-id mechanism-20-repro-01 --limit 1
+
+# 3. Full 120-attempt run (auto-resumes from trial 2 if you ran --limit 1)
+PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --run-id mechanism-20-repro-01 --workers 2
+```
+
+### Native WSL/Linux path (after `§3–6` setup)
+
+```bash
+python3 scripts/replicate_120.py --pro-dir "$PRO_WSL" --dry-run
+python3 scripts/replicate_120.py --pro-dir "$PRO_WSL" --run-id mechanism-20-repro-01 --limit 1
+python3 scripts/replicate_120.py --pro-dir "$PRO_WSL" --run-id mechanism-20-repro-01 --workers 2
+```
+
+### What `replicate_120.py` automates
+
+1. **Preflight:** verifies `workflow_instructions_v2.md` SHA-256 (`586b1376...`),
+   `PRO_DIR` commit (`66f92766...`), `DEEPSEEK_API_KEY`, Harbor `0.25.0`, and Docker.
+2. **Isolated plan & state:** writes `data/repro/<run-id>/plan.json` (seed
+   `20261130`, `job_prefix=<run-id>`), `logs/`, and `run_status.jsonl`.
+3. **Prep:** builds `data/raw/swebench_pro_default.json` if missing and
+   pre-pulls any missing `ghcr.io/scaleapi/swe-bench_pro-v2:<task_id>` images.
+4. **Safe resume:** if interrupted (`Ctrl+C`, sleep, crash, or `--limit`),
+   simply re-run the exact same command with the same `--run-id` and `--seed`.
+   It ignores any truncated trailing line in `run_status.jsonl`, preserves
+   completed `rc=0` trials (recovering trials whose `result.json` finished
+   before status flush), removes stale/partial job directories for failed or
+   interrupted trials, and executes only the remaining attempts. Pass
+   `--fresh` to wipe `--run-id` and start from scratch.
+5. **Post-processing & verification:** once all 120/120 trials finish, runs
+   `extract_behavior.py` → `summarize_mechanism_run.py` →
+   `statistical_analysis_mechanism_20.py` → `verify_replication.py`, writing
+   derived tables to `data/derived/repro/<run-id>/` and final artifacts to
+   `results/repro/<run-id>/`.
+
+> Note: because this unified run interleaves A, B, and C across all 20 tasks
+> (rather than reusing earlier A-only screens), report it under its own run ID
+> (`mechanism-20-repro-01`, etc.) rather than as a 1:1 replay of the historical
+> non-interleaved `mechanism-20-combined` window.
+
+## 1. What was run (`mechanism-pilot-01`, 60-attempt reference)
 
 | Item | Value |
 |---|---|

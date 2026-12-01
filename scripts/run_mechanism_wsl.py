@@ -27,14 +27,16 @@ HARBOR = Path(os.environ.get("HARBOR_BIN", "/root/.local/bin/harbor"))
 AGENT = "skills_experiment.harbor_agent:HarborSkillsAgent"
 
 
-def job_name(row: dict, prefix: str = "mechanism-v2") -> str:
+def job_name(row: dict, prefix: str = "mechanism-v2", order_width: int = 2) -> str:
     return (
-        f"{prefix}-{int(row['order']):02d}-"
+        f"{prefix}-{int(row['order']):0{order_width}d}-"
         f"{row['short']}-{row['condition']}-r{int(row['repeat'])}"
     )
 
 
-def command(row: dict, pro_dir: Path, job_prefix: str) -> list[str]:
+def command(
+    row: dict, pro_dir: Path, job_prefix: str, order_width: int = 2
+) -> list[str]:
     return [
         str(HARBOR),
         "run",
@@ -56,14 +58,19 @@ def command(row: dict, pro_dir: Path, job_prefix: str) -> list[str]:
         "1",
         "-y",
         "--job-name",
-        job_name(row, job_prefix),
+        job_name(row, job_prefix, order_width=order_width),
     ]
 
 
 def run_one(
-    row: dict, pro_dir: Path, pythonpath: str, log_dir: Path, job_prefix: str
+    row: dict,
+    pro_dir: Path,
+    pythonpath: str,
+    log_dir: Path,
+    job_prefix: str,
+    order_width: int = 2,
 ) -> dict:
-    name = job_name(row, job_prefix)
+    name = job_name(row, job_prefix, order_width=order_width)
     log_path = log_dir / f"{name}.log"
     started = time.time()
     env = dict(os.environ)
@@ -71,7 +78,7 @@ def run_one(
     try:
         with log_path.open("w", encoding="utf-8") as log:
             proc = subprocess.run(
-                command(row, pro_dir, job_prefix),
+                command(row, pro_dir, job_prefix, order_width=order_width),
                 cwd=str(pro_dir),
                 env=env,
                 stdout=log,

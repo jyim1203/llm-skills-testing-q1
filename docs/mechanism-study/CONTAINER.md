@@ -109,6 +109,24 @@ thing to do before a full run.
 From WSL or Linux, with the Pro checkout next to the harness checkout
 (REPLICATION.md §3):
 
+### Unified 120-attempt run (20 tasks, recommended)
+
+`scripts/run_120_docker.sh` runs `scripts/replicate_120.py` inside this pinned
+container image (`--entrypoint python3`) and handles image pre-pulling, dataset
+indexing (via `/opt/data-venv`), safe resume, extraction, summary, and
+verification automatically:
+
+```bash
+export PRO_DIR="$HOME/src/SWE-bench_Pro-os"
+cp .env.example .env          # then set DEEPSEEK_API_KEY
+
+PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --dry-run
+PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --run-id mechanism-20-repro-01 --limit 1
+PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --run-id mechanism-20-repro-01 --workers 2
+```
+
+### Original 60-attempt `mechanism-pilot-01` plan
+
 ```bash
 export PRO_DIR="$HOME/src/SWE-bench_Pro-os"
 cp .env.example .env          # then set DEEPSEEK_API_KEY

@@ -63,9 +63,24 @@ artifacts, the plans, or the prompt text.
 
 ### Level 1 — re-run the study
 
-The protocol is the 60-attempt arm from `REPLICATION.md` §1–13: 10 tasks × 3
-conditions × 2 repeats, Harbor 0.25.0, local Docker, `deepseek-flash-1017`,
-plan seed `20261103`.
+**Unified 120-attempt path (recommended for new replications):** runs all 20 frozen tasks from `TASKS_20.md` × 3 conditions (A/B/C) × 2 repeats = **120 interleaved attempts** in one command under an isolated `--run-id` (`data/repro/<run-id>/`, `data/derived/repro/<run-id>/`, `results/repro/<run-id>/`), handling preflight, image pre-pulling, dataset indexing, safe resume, extraction, summary, statistics, and invariant checks automatically:
+
+```bash
+export PRO_DIR="$HOME/src/SWE-bench_Pro-os"
+cp .env.example .env                              # set DEEPSEEK_API_KEY
+
+# Container path (pinned Harbor 0.25.0 runner; see CONTAINER.md)
+PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --dry-run
+PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --limit 1
+PRO_DIR="$PRO_DIR" scripts/run_120_docker.sh --run-id mechanism-20-repro-01 --workers 2
+
+# Or native WSL/Linux path
+python3 scripts/replicate_120.py --pro-dir "$PRO_DIR" --run-id mechanism-20-repro-01 --workers 2
+```
+
+If interrupted, re-run the exact same command: `replicate_120.py` automatically skips completed `rc=0` trials, cleans stale/partial Harbor job dirs, and resumes remaining attempts. Notice that this unified interleaved 120-attempt protocol is cleaner than the historical `mechanism-20-combined` assembly (below) because it interleaves A alongside B/C for all 20 tasks and does not re-run discarded screening candidates.
+
+**60-attempt reference path (`mechanism-pilot-01`):** 10 tasks × 3 conditions × 2 repeats, Harbor 0.25.0, local Docker, `deepseek-flash-1017`, plan seed `20261103` (`REPLICATION.md` §1–13).
 
 **Container path** (pins the toolchain for you; see `CONTAINER.md`):
 
@@ -87,6 +102,7 @@ versions, is in `REPLICATION.md`:
 
 | Step | Section |
 |---|---|
+| unified 120-attempt replication (recommended) | §0 |
 | clone harness + SWE-bench Pro at the pinned commits | §3 |
 | install `harbor[modal]==0.25.0` under `uv` | §4 |
 | Docker / WSL wiring, pre-pull the 10 task images | §5 |
@@ -95,19 +111,18 @@ versions, is in `REPLICATION.md`:
 | monitor, resume, extraction, analysis | §9–12 |
 
 Extraction and analysis are independent of how the run was launched
-(`REPLICATION.md` §11–12). Before spending three hours, run the plan's dry-run
-(`--dry-run`, prints 60 `harbor run` commands) and then a single attempt
-(`--limit 1`); that catches a bad key, a stale Harbor, or an unreachable image
-in one trial instead of sixty.
+(`REPLICATION.md` §11–12). Before spending three to six hours, run the dry-run
+(`--dry-run`) and then a single attempt (`--limit 1`); that catches a bad key,
+a stale Harbor, or an unreachable image in one trial instead of sixty or 120.
 
-**The 120-attempt combined result is not one command.** It is assembled from the
-60-attempt arm plus a 20-attempt A-only pilot plus a 40-attempt B/C extension
-across three A screens; the new-task A arm was *not* interleaved with its B/C
-arm (`results/mechanism-20-combined/RESULTS.md` says so explicitly). Running
-`--plan data/mechanism-20-combined/plan.json` in one pass produces 120 attempts,
-but it is a *different* design (A and B/C interleaved, A re-run for the new
-tasks) and must be reported as such, not as a replication of the combined
-number.
+**About the committed `mechanism-20-combined` artifact:** it was assembled
+historically from the 60-attempt `mechanism-pilot-01` arm plus three A-only
+screens (`20a-pilot-01`, `20a-screen-02`, `20a-screen-03`) plus a 40-attempt
+B/C extension (`20bc-pilot-01`), so the new-task A arm was *not* interleaved
+with its B/C arm (`results/mechanism-20-combined/RESULTS.md` says so
+explicitly). `data/mechanism-20-combined/plan.json` is an analysis plan (not
+shuffled), so for a fresh 20-task replication use `scripts/replicate_120.py`
+instead.
 
 ### Level 2 — re-analyse a run you already have
 

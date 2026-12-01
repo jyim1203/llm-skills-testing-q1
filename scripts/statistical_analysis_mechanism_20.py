@@ -7,6 +7,7 @@ then conditions are compared across paired tasks. No attempt-level pooling.
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import random
@@ -14,8 +15,10 @@ import statistics
 from collections import defaultdict
 from pathlib import Path
 
-import numpy as np
-from scipy.stats import wilcoxon
+try:
+    from scipy.stats import wilcoxon
+except ImportError:  # optional in minimal runner containers
+    wilcoxon = None
 
 ROOT = Path(__file__).resolve().parents[1]
 ATTEMPTS = ROOT / "data" / "derived" / "mechanism-20-combined" / "attempts.json"
@@ -121,8 +124,16 @@ def holm(pvalues):
 
 
 def main():
-    attempts = json.loads(ATTEMPTS.read_text(encoding="utf-8"))
-    final = json.loads(FINAL.read_text(encoding="utf-8"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--attempts", type=Path, default=ATTEMPTS)
+    parser.add_argument("--tasks", type=Path, default=FINAL)
+    parser.add_argument("--out", type=Path, default=OUT)
+    parser.add_argument("--experiment", default="mechanism-20-combined")
+    parser.add_argument("--seed", type=int, default=SEED)
+    args = parser.parse_args()
+
+    attempts = json.loads(args.attempts.read_text(encoding="utf-8"))
+    final = json.loads(args.tasks.read_text(encoding="utf-8"))
     task_meta = {task["task_id"]: task for task in final["tasks"]}
 
     cells = defaultdict(list)
@@ -141,13 +152,13 @@ def main():
 
     output = {
         "schema_version": 1,
-        "experiment": "mechanism-20-combined",
+        "experiment": args.experiment,
         "unit_of_analysis": "task",
         "n_tasks": len(tasks),
         "n_attempts": len(attempts),
         "bootstrap_resamples": N_BOOT,
         "permutation_resamples": N_PERM,
-        "seed": SEED,
+        "seed": args.seed,
         "task_condition_means": {
             task_meta[task]["short"]: {
                 condition: means[(task, condition)] for condition in "ABC"
@@ -176,19 +187,22 @@ def main():
                 "median_diff": statistics.median(diffs),
                 "sd_diff": sd(diffs),
                 "cohens_dz": mean(diffs) / sd(diffs) if sd(diffs) else None,
-                "ci95_bootstrap": bootstrap_ci(diffs),
+                "ci95_bootstrap": bootstrap_ci(diffs, seed=args.seed),
                 "wins": wins,
                 "losses": losses,
                 "ties": len(diffs) - wins - losses,
                 "sign_test_p": sign_test(wins, losses),
-                "signflip_p": signflip_p(diffs),
+                "signflip_p": signflip_p(diffs, seed=args.seed),
                 "rank_biserial": rank_biserial(diffs),
             }
             if metric in CONTINUOUS:
-                try:
-                    result["wilcoxon_p"] = float(wilcoxon(diffs, alternative="two-sided", method="auto").pvalue)
-                except ValueError:
+                if wilcoxon is None:
                     result["wilcoxon_p"] = None
+                else:
+                    try:
+                        result["wilcoxon_p"] = float(wilcoxon(diffs, alternative="two-sided", method="auto").pvalue)
+                    except ValueError:
+                        result["wilcoxon_p"] = None
             output["contrasts"][contrast][metric] = result
 
     # Holm adjustment for the C-B secondary endpoint family.
@@ -198,9 +212,9 @@ def main():
     for metric, value in zip(secondary, adjusted):
         output["contrasts"]["C-B"][metric]["holm_p"] = value
 
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
-    print(f"wrote {OUT}")
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(output, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {args.out}")
     print("C-B primary resolved")
     print(json.dumps(output["contrasts"]["C-B"]["resolved"], indent=2))
     print("C-B secondary")

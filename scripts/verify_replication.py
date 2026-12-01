@@ -64,6 +64,13 @@ def load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
 class Checks:
     def __init__(self, quiet: bool = False) -> None:
         self.quiet = quiet
@@ -117,9 +124,9 @@ def verify_prompts(ck: Checks) -> str:
     return digest
 
 
-def verify_plan(run: str, ck: Checks) -> dict | None:
-    plan_path = ROOT / "data" / run / "plan.json"
-    if not ck.check(f"{run}: plan present", plan_path.is_file(), str(plan_path.relative_to(ROOT))):
+def verify_plan(run: str, ck: Checks, data_root: Path = ROOT / "data") -> dict | None:
+    plan_path = data_root / run / "plan.json"
+    if not ck.check(f"{run}: plan present", plan_path.is_file(), _display_path(plan_path)):
         return None
     plan = load_json(plan_path)
     order = plan.get("order", [])
@@ -156,9 +163,16 @@ def verify_plan(run: str, ck: Checks) -> dict | None:
     return plan
 
 
-def verify_manifest(run: str, plan: dict, ck: Checks, workflow_digest: str, frozen: dict) -> list[dict]:
-    manifest_path = ROOT / "results" / run / "run_manifest.json"
-    if not ck.check(f"{run}: manifest present", manifest_path.is_file(), str(manifest_path.relative_to(ROOT))):
+def verify_manifest(
+    run: str,
+    plan: dict,
+    ck: Checks,
+    workflow_digest: str,
+    frozen: dict,
+    results_root: Path = ROOT / "results",
+) -> list[dict]:
+    manifest_path = results_root / run / "run_manifest.json"
+    if not ck.check(f"{run}: manifest present", manifest_path.is_file(), _display_path(manifest_path)):
         return []
     manifest = load_json(manifest_path)
     meta = manifest.get("metadata", {})
@@ -251,9 +265,14 @@ def verify_manifest(run: str, plan: dict, ck: Checks, workflow_digest: str, froz
     return rows
 
 
-def verify_analysis(run: str, rows: list[dict], ck: Checks) -> dict | None:
-    analysis_path = ROOT / "results" / run / "analysis.json"
-    if not ck.check(f"{run}: analysis present", analysis_path.is_file(), str(analysis_path.relative_to(ROOT))):
+def verify_analysis(
+    run: str,
+    rows: list[dict],
+    ck: Checks,
+    results_root: Path = ROOT / "results",
+) -> dict | None:
+    analysis_path = results_root / run / "analysis.json"
+    if not ck.check(f"{run}: analysis present", analysis_path.is_file(), _display_path(analysis_path)):
         return None
     analysis = load_json(analysis_path)
     meta = analysis.get("metadata", {})
@@ -312,6 +331,8 @@ def verify_analysis(run: str, rows: list[dict], ck: Checks) -> dict | None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--run", action="append", dest="runs", help="Run id to check (repeatable).")
+    parser.add_argument("--data-root", type=Path, default=ROOT / "data", help="Root directory containing <run>/plan.json.")
+    parser.add_argument("--results-root", type=Path, default=ROOT / "results", help="Root directory containing <run>/run_manifest.json.")
     parser.add_argument("--quiet", action="store_true", help="Only print the summary.")
     args = parser.parse_args()
     runs = args.runs or DEFAULT_RUNS
@@ -322,11 +343,11 @@ def main() -> int:
 
     per_run_tasks: dict[str, set[str]] = {}
     for run in runs:
-        plan = verify_plan(run, ck)
+        plan = verify_plan(run, ck, data_root=args.data_root)
         if plan is None:
             continue
-        rows = verify_manifest(run, plan, ck, workflow_digest, frozen)
-        verify_analysis(run, rows, ck)
+        rows = verify_manifest(run, plan, ck, workflow_digest, frozen, results_root=args.results_root)
+        verify_analysis(run, rows, ck, results_root=args.results_root)
         per_run_tasks[run] = {row["task_id"] for row in rows}
 
     if len(per_run_tasks) > 1:

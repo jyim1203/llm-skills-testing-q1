@@ -61,6 +61,10 @@ data/mechanism-20bc-pilot-01/run.out
 data/mechanism-20bc-pilot-01/run.err
 data/mechanism-20bc-pilot-01/resume-*
 
+# Unified replication runs (kept isolated from committed reference results)
+data/repro/
+results/repro/
+
 # Tooling caches
 .pytest_cache/
 .mypy_cache/
