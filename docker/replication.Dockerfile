@@ -29,7 +29,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_LINK_MODE=copy \
-    PATH=/root/.local/bin:$PATH
+    PATH=/opt/harbor-venv/bin:/root/.local/bin:$PATH
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl git bash jq \
@@ -43,13 +43,12 @@ RUN curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${
 
 # uv, then Harbor at the exact version the reference runs used (REPLICATION.md §4).
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
- && uv tool install "harbor[modal]==${HARBOR_VERSION}" \
- && harbor --version
-
-# Harbor imports the custom agent in-process, so its tool venv must also have
-# the provider SDK. The reference environment had openai 2.54.0.
-RUN uv pip install --python /root/.local/share/uv/tools/harbor/bin/python "openai==${OPENAI_VERSION}" \
- && /root/.local/share/uv/tools/harbor/bin/python -c "import openai; print('openai', openai.__version__)"
+ && uv venv /opt/harbor-venv \
+ && uv pip install --python /opt/harbor-venv/bin/python \
+      "harbor[modal]==${HARBOR_VERSION}" \
+      "openai==${OPENAI_VERSION}" \
+ && /opt/harbor-venv/bin/harbor --version \
+ && /opt/harbor-venv/bin/python -c "import openai; print('openai', openai.__version__)"
 
 # Isolated environment for building the HuggingFace dataset index
 # (REPLICATION.md §10); the run itself does not need it.
