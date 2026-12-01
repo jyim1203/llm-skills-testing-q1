@@ -14,9 +14,10 @@ match your machine.
 | Component | Value | Why |
 |---|---|---|
 | Base interpreter | CPython 3.12 (`python:3.12-slim-bookworm`) | the run used 3.12.15 inside Harbor's tool env |
-| Harbor | `harbor[modal]==0.25.0` | the reference runs were executed with 0.25.0 |
+| Harbor | `harbor==0.25.0` | the reference runs were executed with 0.25.0 (`modal` extra omitted since local Docker is used) |
 | Provider SDK | `openai==2.54.0` in Harbor's tool venv | Harbor imports `skills_experiment.harbor_agent`, which calls DeepSeek through the OpenAI SDK |
 | Dataset tooling | `datasets>=2` in `/opt/data-venv` | builds the F2P/P2P index (REPLICATION.md §10) |
+| Statistics | `scipy>=1.11` | Wilcoxon signed-rank test in `statistical_analysis_mechanism_20.py` |
 | Docker CLI | 27.3.1 static | image pulls and `docker ps` inside the container |
 
 ## What it cannot pin

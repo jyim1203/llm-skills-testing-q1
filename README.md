@@ -5,18 +5,14 @@ Scaffolding for an exploratory study of a single question:
 > **When the substantive instructions are identical, does delivering them as an
 > agent *Skill* differ from pasting them directly into the prompt?**
 
-> **Completed SWE-bench Pro V2 mechanism study:** the 60-attempt
-> `mechanism-pilot-01` run and its exact setup are in
-> [`docs/mechanism-study/REPLICATION.md`](docs/mechanism-study/REPLICATION.md)
-> and [`results/mechanism-pilot-01/RESULTS.md`](results/mechanism-pilot-01/RESULTS.md).
-> [`docs/mechanism-study/README.md`](docs/mechanism-study/README.md) is the
-> entry point: it has the three reproduction levels, what is pinned where, and
-> an optional pinned runner image
-> ([`docs/mechanism-study/CONTAINER.md`](docs/mechanism-study/CONTAINER.md)).
+> **Reproducing the SWE-bench Pro V2 study (full 120 attempts):** see the top-level
+> [**`REPLICATION.md`**](REPLICATION.md) for the complete one-command Docker setup
+> (`scripts/run_120_docker.sh` / `scripts/replicate_120.py`) with safe resume,
+> automatic extraction, and statistical analysis.
 >
-> ```bash
-> python scripts/verify_replication.py   # re-check the committed artifacts, ~1 s
-> ```
+> - **Offline artifact verification (~1 s):** `python scripts/verify_replication.py`
+> - **Published 20-task results:** [`results/mechanism-20-combined/RESULTS.md`](results/mechanism-20-combined/RESULTS.md)
+> - **Study docs & container spec:** [`docs/mechanism-study/README.md`](docs/mechanism-study/README.md), [`docs/mechanism-study/CONTAINER.md`](docs/mechanism-study/CONTAINER.md)
 >
 > The material below describes the earlier SWE-bench Lite pipeline.
 

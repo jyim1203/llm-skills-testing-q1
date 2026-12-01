@@ -32,7 +32,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     PATH=/root/.local/bin:$PATH
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates curl git bash jq \
+ && apt-get install -y --no-install-recommends ca-certificates curl git bash \
  && rm -rf /var/lib/apt/lists/*
 
 # Docker CLI only. The daemon is the host's, reached through the mounted socket;
@@ -41,15 +41,20 @@ RUN curl -fsSL "https://download.docker.com/linux/static/stable/x86_64/docker-${
       | tar -xz --strip-components=1 -C /usr/local/bin docker/docker \
  && docker --version
 
-# uv, then Harbor at the exact version the reference runs used (REPLICATION.md §4).
+# Harbor imports the custom agent in-process, so its tool venv must also have
+# the provider SDK. We install `harbor` without `[modal]` since runs execute on
+# local Docker, not Modal cloud sandboxes.
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh \
- && uv tool install "harbor[modal]==${HARBOR_VERSION}" \
+ && uv tool install "harbor==${HARBOR_VERSION}" \
  && harbor --version
 
-# Harbor imports the custom agent in-process, so its tool venv must also have
-# the provider SDK. The reference environment had openai 2.54.0.
+# The reference environment had openai 2.54.0 in Harbor's tool venv.
 RUN uv pip install --python /root/.local/share/uv/tools/harbor/bin/python "openai==${OPENAI_VERSION}" \
  && /root/.local/share/uv/tools/harbor/bin/python -c "import openai; print('openai', openai.__version__)"
+
+# Statistical analysis (Wilcoxon signed-rank test) in the host/container Python.
+RUN pip install --no-cache-dir "scipy>=1.11" \
+ && python3 -c "import scipy; print('scipy', scipy.__version__)"
 
 # Isolated environment for building the HuggingFace dataset index
 # (REPLICATION.md §10); the run itself does not need it.

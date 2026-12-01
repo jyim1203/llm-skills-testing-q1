@@ -9,8 +9,10 @@
 #   * the host Docker socket, because Harbor launches the task containers as
 #     siblings on your daemon.
 #
-# Everything after the image name is passed straight to
-# scripts/run_mechanism_wsl.py, so the flags are the ones REPLICATION.md uses.
+# By default, arguments are passed to `scripts/replicate_120.py` (the unified
+# 120-attempt runner). If `--plan` is supplied, route to the legacy per-plan
+# runner `scripts/run_mechanism_wsl.py` so `scripts/run_mechanism_docker.sh`
+# keeps working unchanged.
 set -euo pipefail
 
 repo="${REPLICATION_REPO:-}"
@@ -21,15 +23,15 @@ replication: set REPLICATION_REPO to the mounted harness checkout, for example:
   docker run --rm -i \
     -v /var/run/docker.sock:/var/run/docker.sock \
     -v "$PWD:$PWD" -v "$PRO_DIR:$PRO_DIR" -w "$PWD" \
-    -e REPLICATION_REPO="$PWD" --env-file .env \
+    -e REPLICATION_REPO="$PWD" -e PRO_DIR="$PRO_DIR" --env-file .env \
     ghcr.io/jyim1203/llm-skills-testing-q1/replication:0.25.0 \
-    --plan data/mechanism-pilot-01/plan.json --pro-dir "$PRO_DIR" --dry-run
+    --dry-run
 
-scripts/run_mechanism_docker.sh builds that command for you.
+scripts/run_120_docker.sh builds that command for you.
 EOF
   exit 2
 fi
-if [[ ! -f "$repo/scripts/run_mechanism_wsl.py" ]]; then
+if [[ ! -f "$repo/scripts/replicate_120.py" ]]; then
   echo "replication: $repo does not look like the harness checkout" >&2
   exit 2
 fi
@@ -45,4 +47,9 @@ if [[ -z "${DEEPSEEK_API_KEY:-}" ]]; then
 fi
 
 cd "$repo"
-exec python3 scripts/run_mechanism_wsl.py "$@"
+for arg in "$@"; do
+  if [[ "$arg" == "--plan" || "$arg" == --plan=* ]]; then
+    exec python3 scripts/run_mechanism_wsl.py "$@"
+  fi
+done
+exec python3 scripts/replicate_120.py "$@"

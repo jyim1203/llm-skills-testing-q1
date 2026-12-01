@@ -2,7 +2,7 @@
 
 This runbook covers both:
 
-1. **Unified 20-task / 120-attempt replication (`§0`, recommended):** one
+1. **Unified 20-task / 120-attempt replication (`§0`, recommended — see also top-level [`../../REPLICATION.md`](../../REPLICATION.md)):** one
    command (`scripts/replicate_120.py` or `scripts/run_120_docker.sh`) that
    runs all 20 frozen tasks (`TASKS_20.md`) × 3 conditions (A/B/C) × 2 repeats in
    a single shuffled, interleaved order under an isolated `--run-id`, with safe
