@@ -64,6 +64,10 @@ def sd(values):
 
 
 def sign_test(wins: int, losses: int) -> float:
+    """Exact two-sided binomial sign test, ties excluded from n.
+
+    p = 2 * P(X <= min(wins, losses)) for X ~ Binomial(wins + losses, 0.5).
+    """
     n = wins + losses
     if n == 0:
         return 1.0
@@ -72,6 +76,11 @@ def sign_test(wins: int, losses: int) -> float:
 
 
 def rank_biserial(diffs):
+    """Rank-biserial correlation of paired diffs; zero diffs dropped.
+
+    Mid-ranks of |diff| (ties averaged, see while loop); (R+ - R-) / (R+ + R-),
+    positive means diffs tend to be > 0.
+    """
     diffs = [diff for diff in diffs if diff != 0]
     if not diffs:
         return 0.0
@@ -92,6 +101,10 @@ def rank_biserial(diffs):
 
 
 def bootstrap_ci(diffs, n_boot=N_BOOT, seed=SEED):
+    """95% percentile bootstrap CI (2.5/97.5) for the mean of paired diffs.
+
+    Replacement-resampled, seeded rng, resample means sorted before indexing.
+    """
     rng = random.Random(seed)
     n = len(diffs)
     means = [sum(diffs[rng.randrange(n)] for _ in range(n)) / n for _ in range(n_boot)]
@@ -100,6 +113,11 @@ def bootstrap_ci(diffs, n_boot=N_BOOT, seed=SEED):
 
 
 def signflip_p(diffs, n_perm=N_PERM, seed=SEED):
+    """Two-sided sign-flip permutation test of mean(diffs) = 0 (symmetry null).
+
+    Counts flips with |mean| >= observed; p = (count + 1) / (n_perm + 1),
+    the additive correction keeping the Monte-Carlo p >= 1/n_perm.
+    """
     observed = abs(mean(diffs))
     rng = random.Random(seed)
     count = 0
@@ -112,6 +130,10 @@ def signflip_p(diffs, n_perm=N_PERM, seed=SEED):
 
 
 def holm(pvalues):
+    """Holm-Bonferroni adjusted p-values, returned in input order.
+
+    Ascending (m - rank) multipliers with a running max to keep monotonicity.
+    """
     ordered = sorted(range(len(pvalues)), key=lambda index: pvalues[index])
     adjusted = [1.0] * len(pvalues)
     running = 0.0
