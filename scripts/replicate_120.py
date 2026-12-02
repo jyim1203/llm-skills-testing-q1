@@ -73,6 +73,7 @@ CONDITIONS = (
 
 
 def validate_run_id(run_id: str) -> str:
+    """Reject reserved names (committed reference runs) and unsafe job-name chars."""
     if run_id in RESERVED_RUN_IDS:
         raise ValueError(f"run_id {run_id!r} is reserved for committed reference runs")
     if not RUN_ID_RE.match(run_id):
@@ -83,6 +84,7 @@ def validate_run_id(run_id: str) -> str:
 
 
 def sha256_body(path: Path) -> str:
+    """SHA-256 of the file content, UTF-8 with surrounding whitespace stripped."""
     return hashlib.sha256(path.read_text(encoding="utf-8").strip().encode("utf-8")).hexdigest()
 
 
@@ -291,6 +293,8 @@ def clean_run_state(
 
 
 def find_datasets_python() -> str | None:
+    """First available interpreter importing `datasets`: live process, then the
+    runner-image / host venv fallbacks (Linux and Windows layouts)."""
     candidates = [
         sys.executable,
         "/opt/data-venv/bin/python",
@@ -311,6 +315,8 @@ def find_datasets_python() -> str | None:
 
 
 def ensure_dataset_index(dataset_path: Path) -> None:
+    """Build `data/raw/swebench_pro_default.json` (F2P/P2P index) if absent,
+    via load_dataset(ScaleAI/SWE-bench_Pro) in the datasets-enabled interpreter."""
     if dataset_path.is_file() and dataset_path.stat().st_size > 0:
         print(f"[prep] dataset index present: {dataset_path}")
         return
@@ -332,6 +338,7 @@ def ensure_dataset_index(dataset_path: Path) -> None:
 
 
 def local_image_digests() -> dict[str, str | None]:
+    """Digest of each already-cached swe-bench_pro-v2 image, keyed by tag."""
     proc = subprocess.run(
         ["docker", "images", "--digests", "--format", "{{.Repository}}|{{.Tag}}|{{.Digest}}"],
         capture_output=True,
@@ -347,6 +354,8 @@ def local_image_digests() -> dict[str, str | None]:
 
 
 def prepull_images(tasks_path: Path) -> None:
+    """Docker-pull any of the 20 pinned task images not cached, then warn if a
+    local digest differs from the one recorded in tasks.json."""
     tasks = json.loads(tasks_path.read_text(encoding="utf-8"))["tasks"]
     present = local_image_digests()
     missing = [t for t in tasks if t["task_id"] not in present]
@@ -376,6 +385,10 @@ def check_preflight(
     skip_run: bool,
     allow_pro_commit_mismatch: bool,
 ) -> None:
+    """Validate the frozen protocol before any trial starts, in REPLICATION.md's order:
+    workflow hash -> Pro checkout + commit -> API key -> Harbor binary/venv -> Docker.
+    Dry-run / --skip-run only check the workflow hash.
+    """
     if not WORKFLOW_FILE.is_file():
         raise RuntimeError(f"missing workflow file: {WORKFLOW_FILE}")
     digest = sha256_body(WORKFLOW_FILE)
@@ -453,6 +466,7 @@ def check_preflight(
 
 
 def current_harness_commit() -> str:
+    """Short harness-repo HEAD recorded into the run manifest provenance."""
     proc = subprocess.run(
         ["git", "-C", str(ROOT), "rev-parse", "--short", "HEAD"],
         capture_output=True,
